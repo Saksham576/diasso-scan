@@ -50,7 +50,7 @@ Each count comes with the lines behind it. A few of the 14 OpenAI lines from `di
 - `lib/ai/openai.ts:4` model `gpt-6-luna`
 ```
 
-notes-ai-demo is a small app we keep public for this. Output is from v0.5.41. Unedited reports for three bigger public repos are in [`examples/`](examples/).
+notes-ai-demo is a small app we keep public for this. Output is from v0.5.42. Unedited reports for three bigger public repos are in [`examples/`](examples/).
 
 Run it to see which AI vendors and models are in a codebase, where the code calls them, and which ones get prompts or user data. It covers LLM APIs like OpenAI and Anthropic, plus vector stores and tracing tools ([full list](docs/vendors.md)). What each vendor keeps by default is on our [provider pages](https://diasso.dev/providers/), with links to the vendor's own terms.
 
@@ -139,19 +139,20 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: diasso-dev/diasso-scan@v0.5.41
+      - uses: diasso-dev/diasso-scan@v0.5.42
         with:
-          previous: .github/ai-subprocessors.json   # the list to compare with
-          fail-on-added: "true"                     # fail a PR that adds a vendor
+          fail-on-added: "true"   # fail a PR that adds a vendor
 ```
 
-That already works. It lists what it finds and passes. To make it fail when a PR adds a vendor, it needs a list to compare with. Run this in your repo and commit the file:
+That's all you need. On a pull request it scans your base branch too, and fails when the PR has a vendor that the base branch doesn't.
+
+Do you want the list in your repo, so you can see when it changed? Then commit it, and set `previous: .github/ai-subprocessors.json`:
 
 ```sh
 mkdir -p .github && uvx diasso-scan . --out /tmp/diasso-scan && cp /tmp/diasso-scan/ai-subprocessors.json .github/
 ```
 
-On pull requests it reads the baseline from the base branch, so a PR can't add a vendor and update the baseline in one go.
+The Action reads that file from the base branch. So a PR can't add a vendor and also change the list.
 
 Set `comment: "true"` to get a PR comment too. It needs `pull-requests: write`. The comment lists each new vendor with its file:line, and each push edits it, so there is just one.
 

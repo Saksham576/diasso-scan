@@ -4,6 +4,13 @@ All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions 
 
 ## Unreleased
 
+## v0.5.42 (2026-12-30)
+
+- You can use `fail-on-added` in the GitHub Action without a baseline file now. It scans your base branch and compares with that. Before, it just passed if you didn't have the file. I think that was easy to miss.
+- The GitLab component does the same. A merge request is compared with its target branch, and a push to another branch with your default branch.
+- We find a lot more in Java, Kotlin, C# and PHP now. If your code called an API by its address and not with the vendor's SDK, we often said "mentioned" when it was a real call. So a plain `PostAsync` or `HttpRequest` counts now. It works for Spring, Retrofit and Ktor too.
+- WaveSpeedAI is found in Python and JavaScript, and when you call its API directly. Thanks @ds0008 (#165).
+
 ## v0.5.41 (2026-12-30)
 
 - We missed n8n HTTP Request nodes. If one calls a vendor like OpenAI, it counts as a call now, and you see the model. Models you typed in a Set or Code node show up too. I think that's where most people forget one.

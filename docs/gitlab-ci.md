@@ -6,27 +6,25 @@ It's in the [GitLab CI/CD Catalog](https://gitlab.com/explore/catalog/diasso-dev
 
 ```yaml
 include:
-  - component: gitlab.com/diasso-dev1/diasso-scan-ci/diasso-scan@0.5.41
+  - component: gitlab.com/diasso-dev1/diasso-scan-ci/diasso-scan@0.5.42
     inputs:
-      baseline: .gitlab/ai-subprocessors.json   # optional: a committed baseline
-      fail-on-added: true                       # optional: fail an MR that adds a vendor
+      fail-on-added: true   # optional: fail an MR or a branch that adds a vendor
 ```
 
 Self-managed GitLab can't see that catalog, so use `remote:` there. It pulls the template from GitHub:
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/diasso-dev/diasso-scan/v0.5.41/templates/diasso-scan.yml
+  - remote: https://raw.githubusercontent.com/diasso-dev/diasso-scan/v0.5.42/templates/diasso-scan.yml
     inputs:
-      baseline: .gitlab/ai-subprocessors.json   # optional: a committed baseline
-      fail-on-added: true                       # optional: fail an MR that adds a vendor
+      fail-on-added: true   # optional: fail an MR or a branch that adds a vendor
 ```
 
 That gives you a `diasso-scan` job in the `test` stage. For the `remote:` form, the URL's tag pins the job, and `version` picks which scanner release runs. If you'd rather not fetch YAML from GitHub on every run, you can just copy [`templates/diasso-scan.yml`](../templates/diasso-scan.yml) into your repo and include it with `local:`. The inputs are the same.
 
 ## Merge request pipelines
 
-That works in branch pipelines, which is what GitLab runs by default. The baseline then comes from the branch itself.
+That works in branch pipelines. GitLab runs those by default. The job just compares your branch with the default branch.
 
 If your project uses merge request pipelines, add this too. Without it GitLab leaves the job out of them:
 
@@ -37,16 +35,16 @@ diasso-scan:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 ```
 
-Now the baseline is read from the target branch, so an MR can't change it. If your other jobs only run in branch pipelines, skip this, or each push starts a second pipeline.
+Now it compares with the MR's own target branch. If your other jobs only run in branch pipelines, skip this, or each push starts a second pipeline.
 
 ## Inputs
 
 | Input | Default | What it does |
 |---|---|---|
-| `version` | `0.5.41` | diasso-scan release to run. |
+| `version` | `0.5.42` | diasso-scan release to run. |
 | `path` | `.` | Folder to scan, relative to the checkout. |
-| `baseline` | none | Repo path of a committed `ai-subprocessors.json`. |
-| `fail-on-added` | `false` | With `baseline`: fail the job when a vendor is added. |
+| `baseline` | none | Repo path of a committed `ai-subprocessors.json`. Without it, the job scans the target branch and compares with that. |
+| `fail-on-added` | `false` | Fail the job when the MR or branch adds a vendor. |
 | `require-baseline` | `false` | With `baseline`: fail when the baseline file doesn't exist yet. |
 | `cyclonedx` | `false` | Also write `ai-bom.cdx.json`, a CycloneDX 1.6 AI-BOM. |
 | `image` | `alpine:3` | Job image. If the image has `go`, the job runs `go install github.com/diasso-dev/diasso-scan@vX` and skips the download. |
@@ -61,7 +59,11 @@ The reports go to `diasso-scan/` in your project folder. You get them as a job a
 
 In a merge request pipeline the job reads `baseline` from your target branch. So an MR can't add a vendor and also approve it. This needs git, and on Alpine the job installs it for you. In a branch pipeline it just reads the file from your checkout.
 
-Turn on `fail-on-added` and the job fails when the MR adds a vendor. You'll see it in the log as `added:` and the name. The exit code is 3. The first time there's just a note in the log, because you don't have a baseline to compare with. To make one, run this and commit the file:
+Turn on `fail-on-added` and the job fails when the MR adds a vendor. You'll see it in the log as `added:` and the name. The exit code is 3.
+
+You don't need a baseline file for this. A merge request is compared with its target branch, and a push to another branch is compared with your default branch. The job scans both. If your job checks out submodules it can't do that, and it says so in the log.
+
+You can also keep a list of approved vendors in the repo. Run this once and commit the file. Then set `baseline: .gitlab/ai-subprocessors.json`, so the job just compares with that:
 
 ```sh
 diasso-scan . --out /tmp/diasso-scan
