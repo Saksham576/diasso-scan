@@ -45,6 +45,7 @@ This table is generated from the rule table in `internal/scanner/rules.go`, and 
 | Databricks model serving | Model, speech and document APIs |
 | Deepgram | Model, speech and document APIs |
 | DeepInfra | Model, speech and document APIs |
+| DeepL | Model, speech and document APIs |
 | DeepSeek | Model, speech and document APIs |
 | Dify Cloud API | Model, speech and document APIs |
 | DigitalOcean Inference | Model, speech and document APIs |

@@ -383,6 +383,7 @@ var providers = []provider{
 	{ID: "google-translate", Name: "Google Cloud Translation", Kind: "llm", // v3's own host is in pathVendors: translate.googleapis.com also serves the free web widget
 		Py: []string{"google.cloud.translate", "google.cloud.translate_v2", "google.cloud.translate_v3", "google.cloud.translate_v3beta1"}, NPM: []string{"@google-cloud/translate"}, Go: []string{"cloud.google.com/go/translate"},
 		Hosts: []string{`translation\.googleapis\.com`}, Calls: []string{`\bTranslationServiceClient\(`}},
+	{ID: "deepl", Name: "DeepL", Kind: "llm", Py: []string{"deepl"}, NPM: []string{"deepl-node"}, Env: []string{"DEEPL_AUTH_KEY"}, Hosts: []string{`api(?:-free)?\.deepl\.com`}},
 	{ID: "google-documentai", Name: "Google Document AI", Kind: "llm",
 		Py: []string{"google.cloud.documentai", "google.cloud.documentai_v1", "google.cloud.documentai_v1beta3"}, NPM: []string{"@google-cloud/documentai"}, Go: []string{"cloud.google.com/go/documentai"},
 		Hosts: []string{`(?:(?:x0tmpl|([a-z]+(?:-[a-z]+\d+)?))-)?documentai\.googleapis\.com`, `documentai\.(?:x0tmpl|([a-z0-9-]+))\.rep\.googleapis\.com`}, Calls: []string{`\bDocumentProcessorServiceClient\(`}},
