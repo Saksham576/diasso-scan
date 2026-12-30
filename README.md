@@ -27,7 +27,7 @@ diasso-scan: note: Anthropic stopped serving claude-sonnet-4-5 on the Claude API
 diasso-scan: note: OpenAI stops serving gpt-4o on the OpenAI API on 2027-01-14. OpenAI names gpt-6-luna as the replacement.
 ```
 
-That's a two-file app. I cut the end of each note, where it links the vendor's own page.
+That's a two-file app. I cut the end of each note, where it links the vendor's own page. All the dates it knows are [on one page](https://diasso.dev/model-shutdown-dates/), and you can add them to your calendar.
 
 No install needed: paste a public GitHub repo at [diasso.dev/scan](https://diasso.dev/scan/). That one runs on our server.
 
@@ -50,7 +50,7 @@ Each count comes with the lines behind it. A few of the 14 OpenAI lines from `di
 - `lib/ai/openai.ts:4` model `gpt-6-luna`
 ```
 
-notes-ai-demo is a small app we keep public for this. Output is from v0.5.39. Unedited reports for three bigger public repos are in [`examples/`](examples/).
+notes-ai-demo is a small app we keep public for this. Output is from v0.5.40. Unedited reports for three bigger public repos are in [`examples/`](examples/).
 
 Run it to see which AI vendors and models are in a codebase, where the code calls them, and which ones get prompts or user data. It covers LLM APIs like OpenAI and Anthropic, plus vector stores and tracing tools ([full list](docs/vendors.md)). What each vendor keeps by default is on our [provider pages](https://diasso.dev/providers/), with links to the vendor's own terms.
 
@@ -139,7 +139,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: diasso-dev/diasso-scan@v0.5.39
+      - uses: diasso-dev/diasso-scan@v0.5.40
         with:
           previous: .github/ai-subprocessors.json   # the list to compare with
           fail-on-added: "true"                     # fail a PR that adds a vendor
@@ -179,7 +179,9 @@ Gemini CLI:
 gemini extensions install https://github.com/diasso-dev/diasso-scan
 ```
 
-Cursor, in `.cursor/mcp.json`:
+One click for [Cursor](https://cursor.com/install-mcp?name=diasso-scan&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJkaWFzc28tc2NhbiIsIm1jcCJdfQ%3D%3D) or [VS Code](https://vscode.dev/redirect/mcp/install?name=diasso-scan&config=%7B%22type%22%3A%22stdio%22%2C%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22diasso-scan%22%2C%22mcp%22%5D%7D). Both need [uv](https://docs.astral.sh/uv/).
+
+Cursor by hand, in `.cursor/mcp.json`:
 
 ```json
 {
@@ -222,7 +224,7 @@ If the scan gets a row wrong or misses a vendor, please [tell us which row](http
 
 Want a small first PR? The [good first issues](https://github.com/diasso-dev/diasso-scan/labels/good%20first%20issue) each have a snippet that reproduces the miss and name the entry to change.
 
-People who fixed something here so far: [@TurkishTM](https://github.com/TurkishTM), [@Anshieee](https://github.com/Anshieee), [@ds0008](https://github.com/ds0008), [@9jaDevo](https://github.com/9jaDevo), [@Nitjsefnie](https://github.com/Nitjsefnie), [@namanraii](https://github.com/namanraii), [@Yievu](https://github.com/Yievu), [@flaviomartil](https://github.com/flaviomartil), [@haseemajaz](https://github.com/haseemajaz), [@Kartikey22196](https://github.com/Kartikey22196), [@limeefun](https://github.com/limeefun), [@MeHalogen](https://github.com/MeHalogen), [@pradeep123935](https://github.com/pradeep123935), [@sarthakshetty94](https://github.com/sarthakshetty94), [@wilsonccccc](https://github.com/wilsonccccc), [@binaryguru101](https://github.com/binaryguru101), [@crypto09killer](https://github.com/crypto09killer), [@maxlongartist](https://github.com/maxlongartist), [@Phoenix0531-sudo](https://github.com/Phoenix0531-sudo) and [@xmacg198620](https://github.com/xmacg198620). Thank you. Your name goes here with your first merged PR.
+People who fixed something here so far: [@TurkishTM](https://github.com/TurkishTM), [@Anshieee](https://github.com/Anshieee), [@ds0008](https://github.com/ds0008), [@9jaDevo](https://github.com/9jaDevo), [@Nitjsefnie](https://github.com/Nitjsefnie), [@namanraii](https://github.com/namanraii), [@Yievu](https://github.com/Yievu), [@flaviomartil](https://github.com/flaviomartil), [@haseemajaz](https://github.com/haseemajaz), [@Kartikey22196](https://github.com/Kartikey22196), [@limeefun](https://github.com/limeefun), [@MeHalogen](https://github.com/MeHalogen), [@pradeep123935](https://github.com/pradeep123935), [@sarthakshetty94](https://github.com/sarthakshetty94), [@wilsonccccc](https://github.com/wilsonccccc), [@binaryguru101](https://github.com/binaryguru101), [@crypto09killer](https://github.com/crypto09killer), [@maxlongartist](https://github.com/maxlongartist), [@Phoenix0531-sudo](https://github.com/Phoenix0531-sudo), [@Fr0styBox](https://github.com/Fr0styBox) and [@xmacg198620](https://github.com/xmacg198620). Thank you. Your name goes here with your first merged PR.
 
 Do you run it at work? Add your team to [ADOPTERS.md](ADOPTERS.md). If this saved you some grepping, a star helps other people find it.
 

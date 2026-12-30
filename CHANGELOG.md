@@ -4,6 +4,16 @@ All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions 
 
 ## Unreleased
 
+## v0.5.40 (2026-12-30)
+
+- You can run it with `npx` from the release file, no npm account or registry needed. The command is in [docs/install.md](docs/install.md).
+- The MCP Registry entry has an install command now (`uvx diasso-scan mcp`), so catalogs that copy it can show one.
+- Buildkite is in [docs/other-ci.md](docs/other-ci.md), and the pre-commit example uses a baseline name the scanner doesn't read as code.
+- We read n8n workflow exports now. Each AI node counts as a call, with its model, and nodes you turned off don't count.
+- New vendors: Reducto (#138), Steel (#141) and the current Hume AI packages (#143), all from @binaryguru101.
+- New vendor: DeepL (@Fr0styBox, #154).
+- New vendors: Supermemory (#155), Amazon Transcribe (#156), Soniox (#157) and Browser Use Cloud (#158), all from @binaryguru101.
+
 ## v0.5.39 (2026-12-30)
 
 - New vendor: Azure AI Speech, for the Python and Node SDKs (@maxlongartist, #150).

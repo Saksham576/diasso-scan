@@ -27,6 +27,8 @@ type fileScan struct {
 	// where a host counts as sent (decideSendable)
 	jsonFile, canSend, jsonBase, camundaREST, locale bool
 
+	n8nLines map[int]bool // n8n workflow export: its nodes' lines, true where the line rules still read model ids (n8nNodes)
+
 	section string // pyproject.toml: only dependency tables/arrays count
 	inDeps  bool
 
@@ -75,6 +77,7 @@ func scanFile(ctx context.Context, rel, kind string, raw []string) (out []Findin
 		return s.out, s.cut
 	}
 	s.decideSendable()
+	s.n8nNodes()
 	s.readImports()
 	s.readSDKNames()
 	s.configKeys()

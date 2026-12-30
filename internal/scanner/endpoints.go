@@ -249,7 +249,7 @@ func (l *lineScan) stringLiterals() {
 				l.add(e)
 			}
 		}
-		if mf, ok := classifyModel(lit); ok {
+		if mf, ok := classifyModel(lit); ok && (l.n8nLines == nil || l.n8nLines[l.i]) { // n8nNodes read the others; pinned output is data
 			mf.File, mf.Line = l.rel, l.ln
 			// help or example text: "e.g. 'anthropic/claude-x'", placeholder="openai/gpt-4o-mini"
 			mf.text = l.code && (inLiteral(l.line[:litAt[li]]) || exampleKeyRe.MatchString(valuePrefix(l.line, litAt[li])))
