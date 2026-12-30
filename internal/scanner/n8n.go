@@ -1,7 +1,9 @@
 package scanner
 
 import (
+	"bytes"
 	"encoding/json"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -52,6 +54,7 @@ func n8nName(typ string) (string, bool) {
 // connections, or a list of them) as JSON: exports are often one long line,
 // which the line rules skip. A disabled node never runs, so it is no evidence,
 // like a comment. Node names and credentials are the user's text: never read.
+// A model id typed in a Set or Code node is a mention: it may reach a call.
 func (s *fileScan) n8nNodes() {
 	if !s.jsonFile {
 		return
@@ -64,13 +67,14 @@ func (s *fileScan) n8nNodes() {
 	if json.Unmarshal([]byte(text), &flows) != nil {
 		flows = []json.RawMessage{json.RawMessage(text)}
 	}
-	at := 0
+	at, called, typed := 0, map[string]bool{}, []Finding{}
 	for _, flow := range flows {
 		var w struct {
 			Nodes       []json.RawMessage
 			Connections map[string]any
+			Workflow    json.RawMessage // n8n.io's template download wraps the export
 		}
-		if json.Unmarshal(flow, &w) != nil || w.Connections == nil {
+		if json.Unmarshal(flow, &w) != nil || w.Connections == nil && json.Unmarshal(bytes.Clone(w.Workflow), &w) != nil || w.Connections == nil {
 			continue
 		}
 		for _, raw := range w.Nodes {
@@ -86,23 +90,55 @@ func (s *fileScan) n8nNodes() {
 			}
 			at += max(0, strings.Index(text[at:], string(raw)))
 			first := strings.Count(text[:at], "\n")
+			at += len(raw)
 			if s.n8nLines == nil {
 				s.n8nLines = map[int]bool{}
 			}
-			off, vendor := n["disabled"] == true, n8nVendors[name] != ""
-			for i := range strings.Count(string(raw), "\n") + 1 {
-				if _, seen := s.n8nLines[first+i]; !seen || off || vendor {
-					s.n8nLines[first+i] = !off && !vendor
+			if n["disabled"] == true {
+				continue
+			}
+			line := func(part string) int {
+				return first + strings.Count(string(raw[:max(0, strings.Index(string(raw), part))]), "\n")
+			}
+			f, isCall := Finding{File: s.rel, Line: line(`"`+typ+`"`) + 1}, n8nVendors[name] != ""
+			if isCall {
+				f = n8nCall(f, name, params)
+			} else if name == "httpRequest" || name == "toolHttpRequest" {
+				f, isCall = s.n8nHTTP(f, name, params)
+			}
+			if isCall {
+				called[f.cands[0]] = true
+				s.add(f)
+				continue
+			}
+			var p struct{ Parameters json.RawMessage }
+			json.Unmarshal(raw, &p)
+			for k, l := range strings.Split(string(p.Parameters), "\n") {
+				if k += line(string(p.Parameters)); !n8nTextNodes[name] {
+					s.n8nLines[k] = s.n8nLines[k] || bytes.Contains(raw, []byte("\n")) // on one line, other nodes are on it too
+					continue
+				}
+				for _, m := range n8nTyped(l, name != "set") {
+					m.File, m.Line = s.rel, k+1
+					typed = append(typed, m)
 				}
 			}
-			if vendor && !off {
-				typeAt := max(0, strings.Index(string(raw), `"`+typ+`"`))
-				s.add(n8nCall(Finding{File: s.rel, Line: first + strings.Count(string(raw[:typeAt]), "\n") + 1}, name, params))
-			}
-			at += len(raw)
 		}
 	}
+	for _, m := range typed { // the vendor this workflow calls with such a model, else resolve's pick
+		fam := famByName[m.family]
+		for _, id := range append([]string{fam.def}, fam.cands...) {
+			if called[id] && m.Provider == "" && !(m.routed && id == fam.def) {
+				m.Provider = id
+			}
+		}
+		s.add(m)
+	}
 }
+
+// readsModels: false on the lines of an n8n export that n8nNodes answers for,
+// and on those that are no evidence (a disabled node, pinned output).
+func (l *lineScan) readsModels() bool { return l.n8nLines == nil || l.n8nLines[l.i] }
 
 // n8nCall is the finding for one node: the vendor its type names, or the
 // address in its own base URL option, and the model if the node names one.
@@ -130,10 +166,7 @@ func n8nCall(f Finding, name string, params map[string]any) Finding {
 		}
 	}
 	// Without a model, n8n uses the default of that node version: not in the file, so not named.
-	if strings.Contains(model, "{{") {
-		f.Match += ", model set by an expression"
-	} else if m, ok := classifyModel(strings.TrimPrefix(model, "models/")); ok {
-		f.Model = m.Match
+	if m, ok := f.n8nModel(model); ok {
 		// A model that OpenAI or Anthropic does not serve: the credential, which
 		// is not in the export, holds another address.
 		if id := f.Provider; base == "" && (id == "openai" || id == "anthropic") && (m.family != id || m.routed) {
@@ -143,6 +176,101 @@ func n8nCall(f Finding, name string, params map[string]any) Finding {
 	// Placed by resolve like any call. It never says where the repo's code sends its own calls.
 	f.cands, f.Provider = []string{f.Provider}, ""
 	return f
+}
+
+// n8nModel puts the model a node names on its finding.
+func (f *Finding) n8nModel(text string) (Finding, bool) {
+	if strings.Contains(text, "{{") {
+		f.Match += ", model set by an expression"
+		return Finding{}, false
+	}
+	m, ok := classifyModel(strings.TrimPrefix(text, "models/"))
+	f.Model = m.Match
+	return m, ok
+}
+
+var (
+	// n8nBodyRe: the model key of a request body, JSON or a JavaScript object ({ model: 'gpt-4o', ...}): the text after it.
+	n8nBodyRe  = regexp.MustCompile("[{,]\\s*[\"']?model(?:_id)?[\"']?\\s*:\\s*([\"'`]?)([^\"'`,}\\n]*)")
+	n8nQueryRe = regexp.MustCompile(`[?&]model(?:_id)?=([^&#]+)`)
+	n8nPathRe  = regexp.MustCompile(`/(?:models|deployments)/([^/:?#]+)`)
+	n8nExprRe  = regexp.MustCompile(`\{\{.*?\}\}`)
+	n8nTypedRe = regexp.MustCompile("[\"'`]=?([\\w./:@-]{3,100})[\"'`]")
+
+	n8nTextNodes = map[string]bool{"set": true, "code": true, "function": true, "functionItem": true, "toolCode": true}
+)
+
+// n8nHTTP: an HTTP Request node whose address is a vendor's API. ok is false
+// for any other host, and for an address with no host written in it.
+func (s *fileScan) n8nHTTP(f Finding, name string, params map[string]any) (_ Finding, ok bool) {
+	addr := n8nExprRe.ReplaceAllString(userinfoRe.ReplaceAllString(n8nValue(params["url"]), "$1"), "x0tmpl")
+	m := urlRe.FindStringSubmatchIndex(addr)
+	if m == nil || m[0] != 0 {
+		return f, false
+	}
+	u := &urlRead{sure: true, host: strings.ReplaceAll(strings.ToLower(addr[m[4]:m[5]]), "x0tmpl", "*"), path: addr[m[6]:]}
+	l := &lineScan{fileScan: s, i: f.Line - 1}
+	if !l.urlVendor(u) || u.id == "" || !u.sure || vendorPageRe.MatchString(u.path) {
+		return f, false
+	}
+	f.Kind, f.Match, f.Region, f.named, f.cands = "call", "n8n node "+name+" to "+u.host, u.region, true, []string{u.id}
+	model := ""
+	set := func(v string) {
+		if model == "" {
+			model = v
+		}
+	}
+	for _, k := range []string{"bodyParameters", "bodyParametersUi", "parametersBody", "queryParameters", "queryParametersUi", "parametersQuery"} {
+		group, _ := params[k].(map[string]any)
+		for _, list := range group { // one key: parameters, parameter or values
+			items, _ := list.([]any)
+			for _, it := range items {
+				if p, _ := it.(map[string]any); p["name"] == "model" || p["name"] == "model_id" {
+					set(n8nValue(p["value"]))
+				}
+			}
+		}
+	}
+	for _, k := range []string{"jsonBody", "bodyParametersJson", "body", "jsonQuery", "queryParametersJson"} {
+		if b := n8nBodyRe.FindStringSubmatch(n8nValue(params[k])); b != nil && b[1] == "" {
+			set("{{") // a variable
+		} else if b != nil {
+			set(b[2])
+		}
+	}
+	for _, re := range []*regexp.Regexp{n8nQueryRe, n8nPathRe} {
+		if q := re.FindStringSubmatch(u.path); q != nil {
+			set(strings.ReplaceAll(q[1], "x0tmpl", "{{"))
+		}
+	}
+	f.n8nModel(model)
+	return f, true
+}
+
+// n8nTyped: the quoted model ids on one line of a Set or Code node's
+// parameters. Code is one JSON string there; its comments are no evidence.
+func n8nTyped(line string, code bool) (out []Finding) {
+	line = strings.NewReplacer(`\\`, `\`, `\"`, `"`, `\n`, "\n", `\t`, "\t").Replace(line)
+	lines := []string{line}
+	if code {
+		key, body, _ := strings.Cut(line, `Code":`)
+		py := strings.HasSuffix(key, "python")
+		if lines = strings.Split(strings.TrimLeft(body, ` "`), "\n"); !py {
+			lines = stripBlockComments(lines)
+		}
+		for i := range lines {
+			lines[i] = stripComment(lines[i], py)
+		}
+	}
+	for _, l := range lines {
+		for _, q := range n8nTypedRe.FindAllStringSubmatch(l, -1) {
+			if m, ok := classifyModel(strings.TrimPrefix(q[1], "models/")); ok {
+				m.text = true // never a call by itself, whatever libraries the repo uses
+				out = append(out, m)
+			}
+		}
+	}
+	return out
 }
 
 // n8nValue: a parameter's text, plain or in a resource locator ({"__rl": true,

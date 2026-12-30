@@ -4,6 +4,13 @@ All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions 
 
 ## Unreleased
 
+## v0.5.41 (2026-12-30)
+
+- We missed n8n HTTP Request nodes. If one calls a vendor like OpenAI, it counts as a call now, and you see the model. Models you typed in a Set or Code node show up too. I think that's where most people forget one.
+- Go code often names a model like `openai.GPT4o`. We just said OpenAI for that, and now you see the model too. So the shutdown date shows up as well.
+- LiveKit's OpenAI plugin counts as a call now, for example `openai.TTS()`. If you don't name a model we don't guess one.
+- Names like `claude-3-5-haiku-latest` have an end date now, and so do the Gemini 1.5 models. They're all switched off already, so I think you want to know.
+
 ## v0.5.40 (2026-12-30)
 
 - You can run it with `npx` from the release file, no npm account or registry needed. The command is in [docs/install.md](docs/install.md).

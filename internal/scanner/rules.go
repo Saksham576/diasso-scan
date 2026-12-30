@@ -49,15 +49,16 @@ type provider struct {
 // 42 = v0.5.37,
 // 43 = v0.5.38,
 // 44 = v0.5.39,
-// 45 = v0.5.40
+// 45 = v0.5.40,
+// 46 = v0.5.41
 // (inventories before v0.2.0 carry no version).
-const RulesVersion = 45
+const RulesVersion = 46
 
 // ponytail: a static table, not a plugin system. Adding a vendor = one entry
 // here (+ a model family below if it has proprietary model ids).
 var providers = []provider{
 	{ID: "openai", Name: "OpenAI", Kind: "llm",
-		Py:    []string{"openai", "langchain_openai", "llama_index.llms.openai", "llama_index.embeddings.openai"},
+		Py:    []string{"openai", "langchain_openai", "llama_index.llms.openai", "llama_index.embeddings.openai", "livekit.plugins.openai"},
 		NPM:   []string{"openai", "@langchain/openai", "@ai-sdk/openai", "@tanstack/ai-openai"},
 		Go:    []string{"github.com/openai/openai-go", "github.com/sashabaranov/go-openai", "github.com/tmc/langchaingo/llms/openai", "charm.land/fantasy/providers/openai"},
 		Env:   []string{"OPENAI_API_KEY", "OPENAI_ORG_ID", "OPENAI_ORGANIZATION", "OPENAI_PROJECT_ID"},
