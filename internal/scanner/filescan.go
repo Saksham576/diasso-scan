@@ -49,6 +49,7 @@ type fileScan struct {
 
 	// names bound in the file (readSDKNames)
 	sdk                                          map[string]string // names this file imports from a vendor SDK
+	traces                                       traces
 	carrierAs                                    map[string]string // alias -> the OpenAI / Anthropic client class it names (OpenAI as _VertexOpenAI)
 	carrierAsRe                                  *regexp.Regexp
 	cloudAs                                      map[string]string   // alias -> cloud: AzureOpenAI as OpenAI

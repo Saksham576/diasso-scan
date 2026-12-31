@@ -221,8 +221,26 @@ exit $rc
 	if err != nil || strings.Contains(out, "compared") || strings.Contains(gh, "base-scan") {
 		t.Errorf("a plain list needs no base scan: err=%v out=%q", err, out)
 	}
+	// Submodules that were not fetched are missing on both sides, so the comparison is fair. Fetched ones are only on one side.
+	out, _, err = run(map[string]string{"IN_FAIL": "true", "ws:.gitmodules": ""})
+	if err == nil || !strings.Contains(out, "added: openai") {
+		t.Errorf("an empty .gitmodules must not stop the comparison: err=%v out=%q", err, out)
+	}
+	super := filepath.Join(srv, "super")
+	for _, a := range [][]string{{"init", "-q", "-b", "main", super}, {"-C", super, "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", repo, "sub"}} {
+		if b, err := exec.Command("git", a...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", a, err, b)
+		}
+	}
+	mods, _ := os.ReadFile(filepath.Join(super, ".gitmodules"))
+	gitdir := "gitdir: " + super + "/.git\n"
+	out, _, err = run(map[string]string{"IN_FAIL": "true", "ws:.git": gitdir, "ws:.gitmodules": string(mods)})
+	if err == nil || !strings.Contains(out, "added: openai") {
+		t.Errorf("a submodule that was not fetched: err=%v out=%q", err, out)
+	}
 	for name, more := range map[string]map[string]string{
-		"submodules": {"IN_FAIL": "true", "ws:.gitmodules": "x"}, "outside": {"IN_FAIL": "true", "IN_PATH": "../ws"}, "no such branch": {"IN_FAIL": "true", "GITHUB_BASE_REF": "gone"}} {
+		"submodules": {"IN_FAIL": "true", "ws:.git": gitdir, "ws:.gitmodules": string(mods), "ws:sub/.git": "gitdir: " + super + "/.git/modules/sub\n"},
+		"unreadable": {"IN_FAIL": "true", "ws:.git": "gitdir: /nowhere\n", "ws:.gitmodules": string(mods)}, "outside": {"IN_FAIL": "true", "IN_PATH": "../ws"}, "no such branch": {"IN_FAIL": "true", "GITHUB_BASE_REF": "gone"}} {
 		out, _, err = run(more)
 		if err != nil || !strings.Contains(out, "::warning::Nothing was compared") {
 			t.Errorf("%s: want a warning, err=%v out=%q", name, err, out)

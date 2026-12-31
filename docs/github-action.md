@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: diasso-dev/diasso-scan@v0.5.42
+      - uses: diasso-dev/diasso-scan@v0.5.43
         with:
           fail-on-added: "true"   # optional: fail a PR that adds a vendor
 ```
@@ -50,7 +50,7 @@ jobs:
 
 - The reports upload as the `ai-subprocessors` build artifact. The step summary shows vendor names, the first file and line, model ids and any model end dates.
 - On pull requests the Action reads `previous` from the base branch, so a PR can't add a vendor and update the baseline in the same change. It uses `git show` when the base branch is fetched, otherwise the GitHub API with the job token (`contents: read` is enough).
-- You don't need a baseline file. If there is none, and you use `fail-on-added` or `comment`, the Action fetches the base branch and scans that too. It takes about twice as long. In a repo with submodules it doesn't do this, it prints a warning. Then you need the file.
+- You don't need a baseline file. If there is none, and you use `fail-on-added` or `comment`, the Action fetches the base branch and scans that too. It takes about twice as long. If your job checks out submodules it doesn't do this, it prints a warning. Then you need the file.
 - To make the file, run `mkdir -p .github && diasso-scan . --out /tmp/diasso-scan && cp /tmp/diasso-scan/ai-subprocessors.json .github/` and commit the file.
 - It refuses to write reports through a symlink.
 - It also prints a line of Markdown you can paste into your README to get a badge. The badge shows how many vendors your code calls. The line is in the log, the step summary and the `badge` output. For a public repo on github.com the badge links to that repo's scan on diasso.dev. Otherwise it just links here.
@@ -71,7 +71,7 @@ Set `comment: "true"` and the Action also puts the new vendors in a PR comment. 
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: diasso-dev/diasso-scan@v0.5.42
+      - uses: diasso-dev/diasso-scan@v0.5.43
         with:
           comment: "true"
 ```

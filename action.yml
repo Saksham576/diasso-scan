@@ -119,10 +119,13 @@ runs:
         # No baseline on a pull request: scan the base branch the same way and compare with that.
         # It is fetched into a clone of its own, so the checkout and its history stay as they are.
         scan_base() {
-          local srv="${GITHUB_SERVER_URL:-https://github.com}" sub="$IN_PATH" w
+          local srv="${GITHUB_SERVER_URL:-https://github.com}" sub="$IN_PATH" w mods
           if [ ! -e "$GITHUB_WORKSPACE/.git" ]; then why="the workspace is not the repository's checkout"; return 1; fi
-          # Its code would count as added: the clone has no submodules.
-          if [ -f "$GITHUB_WORKSPACE/.gitmodules" ]; then why="the repository has submodules"; return 1; fi
+          # A fetched submodule's code would count as added: the clone has none. "-" = not fetched, missing on both sides.
+          if [ -s "$GITHUB_WORKSPACE/.gitmodules" ]; then
+            mods="$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" submodule status 2>/dev/null)" || { why="git could not read the submodules"; return 1; }
+            if printf '%s\n' "$mods" | grep -q '^[^-]'; then why="the job checks out submodules"; return 1; fi
+          fi
           sub="${sub#"$GITHUB_WORKSPACE"}"
           case "/$sub/" in */../*) why="path leaves the repository"; return 1 ;; esac
           rm -rf "$RUNNER_TEMP/diasso-base"

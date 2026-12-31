@@ -4,6 +4,12 @@ All notable changes to Diasso Scan, called ai-inventory before v0.4.0. Versions 
 
 ## Unreleased
 
+## v0.5.43 (2026-12-31)
+
+- The Action compares your pull request in a repo with submodules too now, as long as the job doesn't check them out. It used to stop at any `.gitmodules` file, even an empty one.
+- A scan could get stuck for minutes on one very long file. That's fixed. One repo took 202 seconds and now takes 18.
+- Speechify, LandingAI and Letta are found, in the SDKs and when you call the API directly. Thanks @jamalstingray (#171, #172, #173).
+
 ## v0.5.42 (2026-12-30)
 
 - You can use `fail-on-added` in the GitHub Action without a baseline file now. It scans your base branch and compares with that. Before, it just passed if you didn't have the file. I think that was easy to miss.
